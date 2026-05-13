@@ -400,5 +400,68 @@ sf::FloatRect Circle::getBoundingBox() const {
     return Figure::getBoundingBox();
 }
 
+std::pair<sf::Vector2f, sf::Vector2f> Circle::getFoci() const {
+    // For an ellipse with semi-major axis a and semi-minor axis b,
+    // the distance from center to each focus is c = sqrt(a^2 - b^2)
+    // Foci lie along the major axis
+    float a = std::max(m_radiusX, m_radiusY);
+    float b = std::min(m_radiusX, m_radiusY);
+    float c = std::sqrt(std::max(0.f, a * a - b * b));
+    
+    sf::Vector2f f1, f2;
+    if (m_radiusX >= m_radiusY) {
+        // Major axis is horizontal
+        f1 = {-c, 0.f};
+        f2 = {c, 0.f};
+    } else {
+        // Major axis is vertical
+        f1 = {0.f, -c};
+        f2 = {0.f, c};
+    }
+    return {f1, f2};
+}
+
+void Circle::draw(sf::RenderTarget& target) const {
+    PolylineFigure::draw(target);
+    
+    // Draw foci if visibility is enabled
+    if (m_showFoci) {
+        auto [f1, f2] = getFoci();
+        
+        // Transform foci to absolute coordinates
+        sf::Vector2f absScale = getAbsoluteScale();
+        float absRotation = getAbsoluteRotation();
+        sf::Vector2f absAnchor = getAbsoluteAnchor();
+        
+        // Transform first focus
+        sf::Vector2f f1Scaled(f1.x * absScale.x, f1.y * absScale.y);
+        sf::Vector2f f1Rotated = math::rotate(f1Scaled, absRotation * math::DEG_TO_RAD);
+        sf::Vector2f f1Abs = absAnchor + f1Rotated;
+        
+        // Transform second focus
+        sf::Vector2f f2Scaled(f2.x * absScale.x, f2.y * absScale.y);
+        sf::Vector2f f2Rotated = math::rotate(f2Scaled, absRotation * math::DEG_TO_RAD);
+        sf::Vector2f f2Abs = absAnchor + f2Rotated;
+        
+        // Draw focus points as small circles
+        const float focusRadius = 4.f;
+        sf::CircleShape focus1(focusRadius);
+        focus1.setOrigin(focusRadius, focusRadius);
+        focus1.setPosition(f1Abs);
+        focus1.setFillColor(sf::Color::Red);
+        focus1.setOutlineColor(sf::Color::Black);
+        focus1.setOutlineThickness(1.f);
+        target.draw(focus1);
+        
+        sf::CircleShape focus2(focusRadius);
+        focus2.setOrigin(focusRadius, focusRadius);
+        focus2.setPosition(f2Abs);
+        focus2.setFillColor(sf::Color::Red);
+        focus2.setOutlineColor(sf::Color::Black);
+        focus2.setOutlineThickness(1.f);
+        target.draw(focus2);
+    }
+}
+
 
 } // namespace core
