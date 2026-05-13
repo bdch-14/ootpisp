@@ -504,7 +504,50 @@ bool Ellipse::deserialize(const std::string& prop, std::istream& in) {
 }
 
 void Ellipse::draw(sf::RenderTarget& target) const {
+    // First draw the ellipse outline
     PolylineFigure::draw(target);
+    
+    // Get absolute position of anchor
+    sf::Vector2f absAnchor = getAbsoluteAnchor();
+    float absRotation = getAbsoluteRotation();
+    sf::Vector2f absScale = getAbsoluteScale();
+    
+    // Draw focus points as visible markers
+    float markerRadius = 6.f * absScale.x;
+    
+    // Transform focus positions to world space
+    auto transformFocus = [&](sf::Vector2f focus) -> sf::Vector2f {
+        // Apply rotation
+        float rad = absRotation * 3.14159265f / 180.f;
+        float rotatedX = focus.x * std::cos(rad) - focus.y * std::sin(rad);
+        float rotatedY = focus.x * std::sin(rad) + focus.y * std::cos(rad);
+        // Apply scale and translate to absolute position
+        return sf::Vector2f(
+            absAnchor.x + rotatedX * absScale.x,
+            absAnchor.y + rotatedY * absScale.y
+        );
+    };
+    
+    sf::Vector2f focus1World = transformFocus(m_focus1);
+    sf::Vector2f focus2World = transformFocus(m_focus2);
+    
+    // Focus 1 - red circle with white outline
+    sf::CircleShape focus1Shape(markerRadius);
+    focus1Shape.setFillColor(sf::Color::Red);
+    focus1Shape.setOutlineColor(sf::Color::White);
+    focus1Shape.setOutlineThickness(2.f * absScale.x);
+    focus1Shape.setOrigin(markerRadius, markerRadius);
+    focus1Shape.setPosition(focus1World);
+    target.draw(focus1Shape);
+    
+    // Focus 2 - red circle with white outline
+    sf::CircleShape focus2Shape(markerRadius);
+    focus2Shape.setFillColor(sf::Color::Red);
+    focus2Shape.setOutlineColor(sf::Color::White);
+    focus2Shape.setOutlineThickness(2.f * absScale.x);
+    focus2Shape.setOrigin(markerRadius, markerRadius);
+    focus2Shape.setPosition(focus2World);
+    target.draw(focus2Shape);
 }
 
 sf::FloatRect Ellipse::getLocalBoundingBox() const {
