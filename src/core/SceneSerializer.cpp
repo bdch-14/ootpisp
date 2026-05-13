@@ -51,6 +51,7 @@ std::unique_ptr<Figure> SceneSerializer::readFigure(std::istream& in) {
     else if (type == "rhombus") fig = std::make_unique<core::Rhombus>(100.f, 100.f);
     else if (type == "trapezoid") fig = std::make_unique<core::Trapezoid>(60.f, 100.f, 100.f);
     else if (type == "circle") fig = std::make_unique<core::Circle>(50.f, 50.f);
+    else if (type == "ellipse") fig = std::make_unique<core::Ellipse>(-50.f, 0.f, 50.f, 0.f);
     else if (type == "polyline") fig = std::make_unique<core::PolylineFigure>();
     else fig = std::make_unique<core::CompositeFigure>(); // fallback or explicit "composite"
     

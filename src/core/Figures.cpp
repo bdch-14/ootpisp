@@ -400,5 +400,163 @@ sf::FloatRect Circle::getBoundingBox() const {
     return Figure::getBoundingBox();
 }
 
+// ─── Ellipse 
+Ellipse::Ellipse(float focus1X, float focus1Y, float focus2X, float focus2Y) 
+    : m_focus1(focus1X, focus1Y), m_focus2(focus2X, focus2Y) {
+    figureName = "Ellipse";
+    edges.resize(1);
+    updateVertices();
+}
+
+void Ellipse::updateVertices() {
+    // Calculate center and semi-major/minor axes from foci
+    sf::Vector2f center = (m_focus1 + m_focus2) / 2.f;
+    float dx = m_focus2.x - m_focus1.x;
+    float dy = m_focus2.y - m_focus1.y;
+    float c = std::sqrt(dx * dx + dy * dy) / 2.f; // distance from center to each focus
+    
+    // For ellipse: sum of distances from any point to foci is constant = 2a
+    // We'll use a = 2c (so the ellipse passes through points at distance 2c from center along major axis)
+    float a = std::max(c * 2.f, 1.f); // semi-major axis
+    float b = std::sqrt(std::max(a * a - c * c, 0.f)); // semi-minor axis
+    
+    // Calculate rotation angle of the major axis
+    float angle = std::atan2(dy, dx);
+    
+    const int detail = 64;
+    m_vertices.clear();
+    for (int i = 0; i < detail; ++i) {
+        float t = 2.f * math::PI * i / static_cast<float>(detail);
+        float x = a * std::cos(t);
+        float y = b * std::sin(t);
+        // Rotate and translate to world coordinates relative to center
+        float xr = x * std::cos(angle) - y * std::sin(angle);
+        float yr = x * std::sin(angle) + y * std::cos(angle);
+        m_vertices.push_back({xr, yr});
+    }
+}
+
+void Ellipse::rotateFocus1AroundCenter(float angleDeg) {
+    sf::Vector2f center = (m_focus1 + m_focus2) / 2.f;
+    float rad = angleDeg * math::PI / 180.f;
+    float dx = m_focus1.x - center.x;
+    float dy = m_focus1.y - center.y;
+    float newX = center.x + dx * std::cos(rad) - dy * std::sin(rad);
+    float newY = center.y + dx * std::sin(rad) + dy * std::cos(rad);
+    m_focus1 = sf::Vector2f(newX, newY);
+    updateVertices();
+}
+
+void Ellipse::rotateFocus2AroundCenter(float angleDeg) {
+    sf::Vector2f center = (m_focus1 + m_focus2) / 2.f;
+    float rad = angleDeg * math::PI / 180.f;
+    float dx = m_focus2.x - center.x;
+    float dy = m_focus2.y - center.y;
+    float newX = center.x + dx * std::cos(rad) - dy * std::sin(rad);
+    float newY = center.y + dx * std::sin(rad) + dy * std::cos(rad);
+    m_focus2 = sf::Vector2f(newX, newY);
+    updateVertices();
+}
+
+std::unique_ptr<Figure> Ellipse::clone() const {
+    auto copy = std::make_unique<Ellipse>(m_focus1.x, m_focus1.y, m_focus2.x, m_focus2.y);
+    copy->anchor = anchor;
+    copy->parentOrigin = parentOrigin;
+    copy->fillColor = fillColor;
+    copy->rotationAngle = rotationAngle;
+    copy->scale = scale;
+    copy->edges = edges;
+    return copy;
+}
+
+void Ellipse::serialize(std::ostream& out, int indent) const {
+    PolylineFigure::serialize(out, indent);
+    std::string pad(indent, ' ');
+    out << pad << "focus1_x " << m_focus1.x << "\n";
+    out << pad << "focus1_y " << m_focus1.y << "\n";
+    out << pad << "focus2_x " << m_focus2.x << "\n";
+    out << pad << "focus2_y " << m_focus2.y << "\n";
+}
+
+bool Ellipse::deserialize(const std::string& prop, std::istream& in) {
+    if (prop == "focus1_x") {
+        float x; in >> x;
+        m_focus1.x = x;
+        updateVertices();
+        return true;
+    } else if (prop == "focus1_y") {
+        float y; in >> y;
+        m_focus1.y = y;
+        updateVertices();
+        return true;
+    } else if (prop == "focus2_x") {
+        float x; in >> x;
+        m_focus2.x = x;
+        updateVertices();
+        return true;
+    } else if (prop == "focus2_y") {
+        float y; in >> y;
+        m_focus2.y = y;
+        updateVertices();
+        return true;
+    }
+    return PolylineFigure::deserialize(prop, in);
+}
+
+void Ellipse::draw(sf::RenderTarget& target) const {
+    // First draw the ellipse outline
+    PolylineFigure::draw(target);
+    
+    // Get absolute position of anchor
+    sf::Vector2f absAnchor = getAbsoluteAnchor();
+    float absRotation = getAbsoluteRotation();
+    sf::Vector2f absScale = getAbsoluteScale();
+    
+    // Draw focus points as visible markers
+    float markerRadius = 6.f * absScale.x;
+    
+    // Transform focus positions to world space
+    auto transformFocus = [&](sf::Vector2f focus) -> sf::Vector2f {
+        // Apply rotation
+        float rad = absRotation * 3.14159265f / 180.f;
+        float rotatedX = focus.x * std::cos(rad) - focus.y * std::sin(rad);
+        float rotatedY = focus.x * std::sin(rad) + focus.y * std::cos(rad);
+        // Apply scale and translate to absolute position
+        return sf::Vector2f(
+            absAnchor.x + rotatedX * absScale.x,
+            absAnchor.y + rotatedY * absScale.y
+        );
+    };
+    
+    sf::Vector2f focus1World = transformFocus(m_focus1);
+    sf::Vector2f focus2World = transformFocus(m_focus2);
+    
+    // Focus 1 - red circle with white outline
+    sf::CircleShape focus1Shape(markerRadius);
+    focus1Shape.setFillColor(sf::Color::Red);
+    focus1Shape.setOutlineColor(sf::Color::White);
+    focus1Shape.setOutlineThickness(2.f * absScale.x);
+    focus1Shape.setOrigin(markerRadius, markerRadius);
+    focus1Shape.setPosition(focus1World);
+    target.draw(focus1Shape);
+    
+    // Focus 2 - red circle with white outline
+    sf::CircleShape focus2Shape(markerRadius);
+    focus2Shape.setFillColor(sf::Color::Red);
+    focus2Shape.setOutlineColor(sf::Color::White);
+    focus2Shape.setOutlineThickness(2.f * absScale.x);
+    focus2Shape.setOrigin(markerRadius, markerRadius);
+    focus2Shape.setPosition(focus2World);
+    target.draw(focus2Shape);
+}
+
+sf::FloatRect Ellipse::getLocalBoundingBox() const {
+    return Figure::getLocalBoundingBox();
+}
+
+sf::FloatRect Ellipse::getBoundingBox() const {
+    return Figure::getBoundingBox();
+}
+
 
 } // namespace core

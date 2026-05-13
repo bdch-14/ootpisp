@@ -153,6 +153,12 @@ int main() {
       fig = std::make_unique<core::Circle>(width / 2.f, height / 2.f);
       fig->scale = sf::Vector2f(1.f, 1.f);
       fig->applyScale();
+    } else if (tool == ui::Tool::Ellipse) {
+      // Ellipse is defined by two foci - place them horizontally separated
+      float focusDist = width / 4.f;
+      fig = std::make_unique<core::Ellipse>(-focusDist, 0.f, focusDist, 0.f);
+      fig->scale = sf::Vector2f(1.f, 1.f);
+      fig->applyScale();
     } else if (tool == ui::Tool::Custom && selectedCustomToolId >= 0 && selectedCustomToolId < userRegistry.size()) {
         fig = userRegistry[selectedCustomToolId]->clone();
         sf::FloatRect bounds = fig->getLocalBoundingBox();
@@ -213,7 +219,8 @@ int main() {
         sf::Color(255, 100, 255), sf::Color(100, 255, 255)};
     std::vector<ui::Tool> tempTools = {ui::Tool::Rectangle, ui::Tool::Triangle,
                                        ui::Tool::Hexagon,   ui::Tool::Rhombus,
-                                       ui::Tool::Trapezoid, ui::Tool::Circle};
+                                       ui::Tool::Trapezoid, ui::Tool::Circle,
+                                       ui::Tool::Ellipse};
 
     for (size_t i = 0; i < tempTools.size(); ++i) {
       auto fig = createFigure(tempTools[i], 150.f, 150.f);
@@ -275,6 +282,8 @@ int main() {
           currentTool = ui::Tool::Trapezoid;
         else if (event.key.code == sf::Keyboard::C)
           currentTool = ui::Tool::Circle;
+        else if (event.key.code == sf::Keyboard::E)
+          currentTool = ui::Tool::Ellipse;
         else if (event.key.code == sf::Keyboard::Escape) {
           if (isNodeEditMode) {
             isNodeEditMode = false;

@@ -106,4 +106,33 @@ private:
     float m_radiusX, m_radiusY;
 };
 
+class Ellipse : public PolylineFigure {
+public:
+    Ellipse(float focus1X, float focus1Y, float focus2X, float focus2Y);
+    std::string typeName() const override { return "ellipse"; }
+    std::unique_ptr<Figure> clone() const override;
+    bool hasSideLengths() const override { return false; }
+    bool hasUniformEdge() const override { return true; }
+    void draw(sf::RenderTarget& target) const override;
+    void serialize(std::ostream& out, int indent) const override;
+    bool deserialize(const std::string& prop, std::istream& in) override;
+    
+    sf::FloatRect getBoundingBox() const override;
+    sf::FloatRect getLocalBoundingBox() const override;
+
+    sf::Vector2f getFocus1() const { return m_focus1; }
+    sf::Vector2f getFocus2() const { return m_focus2; }
+    void setFocus1(sf::Vector2f f) { m_focus1 = f; updateVertices(); }
+    void setFocus2(sf::Vector2f f) { m_focus2 = f; updateVertices(); }
+    void setFoci(sf::Vector2f f1, sf::Vector2f f2) { m_focus1 = f1; m_focus2 = f2; updateVertices(); }
+    
+    // Rotate one focus around the center by angle (degrees)
+    void rotateFocus1AroundCenter(float angleDeg);
+    void rotateFocus2AroundCenter(float angleDeg);
+    
+private:
+    void updateVertices();
+    sf::Vector2f m_focus1, m_focus2;
+};
+
 } // namespace core

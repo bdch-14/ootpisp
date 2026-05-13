@@ -16,6 +16,7 @@ enum class Tool {
   Rhombus,
   Trapezoid,
   Circle,
+  Ellipse,
   Polyline,
   CompoundSelect,
   Custom

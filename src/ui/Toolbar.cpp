@@ -97,6 +97,8 @@ bool Toolbar::render(Tool &currentTool, core::Scene& scene, int& selectedCustomT
   ImGui::SameLine();
   renderToolButton("Circle", Tool::Circle);
   ImGui::SameLine();
+  renderToolButton("Ellipse", Tool::Ellipse);
+  ImGui::SameLine();
   renderToolButton("Polyline", Tool::Polyline);
   ImGui::SameLine();
   renderToolButton("Compound", Tool::CompoundSelect);
