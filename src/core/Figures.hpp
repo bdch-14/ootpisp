@@ -101,9 +101,16 @@ public:
     float getRadiusY() const { return m_radiusY; }
     void setRadius(float rx, float ry);
     
+    // Get ellipse foci positions in local coordinates
+    std::pair<sf::Vector2f, sf::Vector2f> getFoci() const;
+    // Toggle focus visibility
+    void setShowFoci(bool show) { m_showFoci = show; }
+    bool getShowFoci() const { return m_showFoci; }
+    
 private:
     void updateVertices();
     float m_radiusX, m_radiusY;
+    bool m_showFoci = false;
 };
 
 } // namespace core

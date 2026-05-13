@@ -278,6 +278,22 @@ bool PropertiesPanel::render(core::Scene &scene, core::Viewport &viewport, std::
                if (ry < 1.f) ry = 1.f;
                circ->setRadius(rx, ry);
             }
+            
+            // Focus visibility toggle
+            bool showFoci = circ->getShowFoci();
+            if (ImGui::Checkbox("Show Foci", &showFoci)) {
+                circ->setShowFoci(showFoci);
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("Show ellipse foci positions");
+            }
+            
+            // Display foci coordinates when visible
+            if (showFoci) {
+                auto [f1, f2] = circ->getFoci();
+                ImGui::Text("Focus 1: (%.2f, %.2f)", f1.x, f1.y);
+                ImGui::Text("Focus 2: (%.2f, %.2f)", f2.x, f2.y);
+            }
           } else if (hasLengths && i < displayLengths.size()) {
             bool isLocked = lockedSides[i];
             if (ImGui::Checkbox("##lock", &isLocked)) {
